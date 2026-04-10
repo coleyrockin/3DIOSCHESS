@@ -281,32 +281,115 @@ final class ChessScene {
         }
     }
 
+    private func cameraShake(intensity: Float = 0.04, duration: TimeInterval = 0.2) {
+        let shakeCount = 4
+        let interval = duration / Double(shakeCount * 2)
+        var actions: [SCNAction] = []
+        for i in 0..<shakeCount {
+            let factor = Float(shakeCount - i) / Float(shakeCount)
+            let offset = intensity * factor
+            let jolt = SCNAction.moveBy(x: CGFloat(offset * (i.isMultiple(of: 2) ? 1 : -1)),
+                                         y: CGFloat(offset * 0.5),
+                                         z: CGFloat(offset * (i.isMultiple(of: 2) ? -1 : 1)),
+                                         duration: interval)
+            let back = SCNAction.moveBy(x: CGFloat(-offset * (i.isMultiple(of: 2) ? 1 : -1)),
+                                         y: CGFloat(-offset * 0.5),
+                                         z: CGFloat(-offset * (i.isMultiple(of: 2) ? -1 : 1)),
+                                         duration: interval)
+            actions.append(jolt)
+            actions.append(back)
+        }
+        cameraNode.runAction(.sequence(actions), forKey: "cameraShake")
+    }
+
     private func removeNodeWithBurst(_ node: SCNNode) {
-        let burstSphere = SCNSphere(radius: 0.15)
-        let burstMaterial = SCNMaterial()
-        burstMaterial.diffuse.contents = UIColor.clear
-        burstMaterial.emission.contents = UIColor(red: 1.0, green: 0.50, blue: 0.88, alpha: 0.9)
-        burstMaterial.blendMode = .add
-        burstMaterial.lightingModel = .constant
-        burstSphere.materials = [burstMaterial]
+        let capturePos = node.position
+        let isWhiteCapture = node.name?.contains("black") ?? false
+        let teamColor = isWhiteCapture
+            ? UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 1.0)
+            : UIColor(red: 1.00, green: 0.31, blue: 0.85, alpha: 1.0)
 
-        let burstNode = SCNNode(geometry: burstSphere)
-        burstNode.position = node.position
-        burstNode.opacity = 0.85
-        piecesRoot.addChildNode(burstNode)
+        // 1. Shockwave ring
+        let ring = SCNTorus(ringRadius: 0.1, pipeRadius: 0.015)
+        let ringMat = SCNMaterial()
+        ringMat.diffuse.contents = UIColor.clear
+        ringMat.emission.contents = teamColor
+        ringMat.lightingModel = .constant
+        ringMat.blendMode = .add
+        ring.materials = [ringMat]
+        let ringNode = SCNNode(geometry: ring)
+        ringNode.position = SCNVector3(capturePos.x, BoardNodeFactory.boardThickness / 2 + 0.02, capturePos.z)
+        piecesRoot.addChildNode(ringNode)
 
-        let burstGrow = SCNAction.scale(to: 2.8, duration: 0.20)
-        let burstFade = SCNAction.fadeOut(duration: 0.20)
-        burstGrow.timingMode = .easeInEaseOut
-        burstFade.timingMode = .easeInEaseOut
-        burstNode.runAction(.sequence([.group([burstGrow, burstFade]), .removeFromParentNode()]))
+        let expandRing = SCNAction.customAction(duration: 0.4) { node, elapsed in
+            let progress = Float(elapsed / 0.4)
+            let scale = 1.0 + progress * 6.0
+            node.scale = SCNVector3(scale, 1, scale)
+            node.opacity = CGFloat(1.0 - progress)
+        }
+        ringNode.runAction(.sequence([expandRing, .removeFromParentNode()]))
 
-        let fade = SCNAction.fadeOut(duration: 0.18)
-        let shrink = SCNAction.scale(to: 0.6, duration: 0.18)
-        fade.timingMode = .easeInEaseOut
-        shrink.timingMode = .easeInEaseOut
-        let remove = SCNAction.removeFromParentNode()
-        node.runAction(.sequence([.group([fade, shrink]), remove]))
+        // 2. Fragment burst
+        let fragments = SCNParticleSystem()
+        fragments.birthRate = 200
+        fragments.emissionDuration = 0.05
+        fragments.particleLifeSpan = 0.6
+        fragments.particleLifeSpanVariation = 0.2
+        fragments.particleSize = 0.04
+        fragments.particleSizeVariation = 0.02
+        fragments.particleColor = teamColor
+        fragments.particleVelocity = 3.0
+        fragments.particleVelocityVariation = 1.0
+        fragments.spreadingAngle = 180
+        fragments.acceleration = SCNVector3(0, -8, 0)
+        fragments.blendMode = .additive
+        fragments.isLightingEnabled = false
+        fragments.emitterShape = SCNSphere(radius: 0.05)
+        fragments.loops = false
+
+        let fragmentNode = SCNNode()
+        fragmentNode.position = capturePos
+        fragmentNode.addParticleSystem(fragments)
+        piecesRoot.addChildNode(fragmentNode)
+
+        // 3. Spark flash
+        let sparks = SCNParticleSystem()
+        sparks.birthRate = 500
+        sparks.emissionDuration = 0.03
+        sparks.particleLifeSpan = 0.25
+        sparks.particleLifeSpanVariation = 0.1
+        sparks.particleSize = 0.015
+        sparks.particleSizeVariation = 0.008
+        sparks.particleColor = UIColor.white
+        sparks.particleColorVariation = SCNVector4(0, 0.2, 0.3, 0)
+        sparks.particleVelocity = 5.0
+        sparks.particleVelocityVariation = 2.0
+        sparks.spreadingAngle = 180
+        sparks.blendMode = .additive
+        sparks.isLightingEnabled = false
+        sparks.emitterShape = SCNSphere(radius: 0.03)
+        sparks.loops = false
+
+        let sparkNode = SCNNode()
+        sparkNode.position = capturePos
+        sparkNode.addParticleSystem(sparks)
+        piecesRoot.addChildNode(sparkNode)
+
+        // 4. Camera shake
+        cameraShake(intensity: 0.05, duration: 0.22)
+
+        // 5. Remove captured piece with rapid shrink
+        let fade = SCNAction.fadeOut(duration: 0.12)
+        let shrink = SCNAction.scale(to: 0.3, duration: 0.12)
+        fade.timingMode = .easeIn
+        shrink.timingMode = .easeIn
+        node.runAction(.sequence([.group([fade, shrink]), .removeFromParentNode()]))
+
+        // 6. Auto-clean particle nodes
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            fragmentNode.removeFromParentNode()
+            sparkNode.removeFromParentNode()
+        }
     }
 
     private func updateGameEffects(board: Board, status: GameStatus, checkedKing: PieceColor?) {
