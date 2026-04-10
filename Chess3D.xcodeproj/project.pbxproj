@@ -3,11 +3,12 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 63;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
 		062C639068265E92F33E4264 /* Chess3DApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B130CDD5E06FF793E1B4264 /* Chess3DApp.swift */; };
+		0FD11ECC82662D7A6982AD6C /* DifficultyPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D0973FF2B2CB9406E01190A /* DifficultyPickerView.swift */; };
 		100C8E7CD2BF598940F9770A /* Rules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EAC5535DB900738A95D004D /* Rules.swift */; };
 		2753C3230E02EB488A71E7D1 /* OnlineSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBBEE26D3B33E60882AF24CD /* OnlineSession.swift */; };
 		28875D9D2D829E74FFF66A33 /* OfflineMenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF4141155942F3BA85C4D7D0 /* OfflineMenuView.swift */; };
@@ -30,6 +31,7 @@
 		B08611DAC8CD6716A0F9FB3D /* Evaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC59600376341AF09EED3C0F /* Evaluator.swift */; };
 		BAB424038232E0115E55F429 /* BoardNodeFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C7AFBF5B75BCC244B3653DF /* BoardNodeFactory.swift */; };
 		BCE609437ADA663630055B59 /* EngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B2936EA58F5C36D46DEE82E /* EngineTests.swift */; };
+		C027EC2EADAE4191BD982562 /* AIDifficulty.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51AB92C996C075ACEA88BBB3 /* AIDifficulty.swift */; };
 		C532C1633C184C677202DE1A /* GameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F1AAA062C16F069CC38F48 /* GameStore.swift */; };
 		D3D39D8F9EC9DF5C78A25171 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97C9526D8EB2C298E24E8626 /* RootView.swift */; };
 		D5775E51B35B3996AB377D2E /* SelectionHighlighter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A200EDFF9A1959AB995EFD /* SelectionHighlighter.swift */; };
@@ -52,9 +54,11 @@
 		14F1AAA062C16F069CC38F48 /* GameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameStore.swift; sourceTree = "<group>"; };
 		2BFA93E3E7E05595AC460CE0 /* MatchMessenger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchMessenger.swift; sourceTree = "<group>"; };
 		361D62CD716E9AB2772D3E20 /* GameContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameContainerView.swift; sourceTree = "<group>"; };
+		3D0973FF2B2CB9406E01190A /* DifficultyPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DifficultyPickerView.swift; sourceTree = "<group>"; };
 		4520752861AF4197BDB0415D /* ChessAI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChessAI.swift; sourceTree = "<group>"; };
-		48E170087E89AA19C6F16032 /* Chess3D.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Chess3D.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		48E170087E89AA19C6F16032 /* Chess3D.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Chess3D.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4B64C73F8385E12468684065 /* Move.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Move.swift; sourceTree = "<group>"; };
+		51AB92C996C075ACEA88BBB3 /* AIDifficulty.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIDifficulty.swift; sourceTree = "<group>"; };
 		5B85C55F79C7C50CB0B5BD19 /* PieceNodeFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PieceNodeFactory.swift; sourceTree = "<group>"; };
 		5E986B3A73B829781C4898B1 /* OnlineGameCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnlineGameCoordinator.swift; sourceTree = "<group>"; };
 		6B2936EA58F5C36D46DEE82E /* EngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineTests.swift; sourceTree = "<group>"; };
@@ -66,7 +70,7 @@
 		895214CEEB7CFCBA9D389CA6 /* GameState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameState.swift; sourceTree = "<group>"; };
 		8B130CDD5E06FF793E1B4264 /* Chess3DApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Chess3DApp.swift; sourceTree = "<group>"; };
 		8C7AFBF5B75BCC244B3653DF /* BoardNodeFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardNodeFactory.swift; sourceTree = "<group>"; };
-		90DACE35F85BBFAE76F89F3B /* Chess3DTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Chess3DTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		90DACE35F85BBFAE76F89F3B /* Chess3DTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = Chess3DTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		97C9526D8EB2C298E24E8626 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		A6A200EDFF9A1959AB995EFD /* SelectionHighlighter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionHighlighter.swift; sourceTree = "<group>"; };
 		BF4141155942F3BA85C4D7D0 /* OfflineMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineMenuView.swift; sourceTree = "<group>"; };
@@ -163,8 +167,10 @@
 		B50B68767290D5D514FC7598 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				51AB92C996C075ACEA88BBB3 /* AIDifficulty.swift */,
 				8B130CDD5E06FF793E1B4264 /* Chess3DApp.swift */,
 				782036D3CFF353ED143BAF9E /* DesignSystem.swift */,
+				3D0973FF2B2CB9406E01190A /* DifficultyPickerView.swift */,
 				361D62CD716E9AB2772D3E20 /* GameContainerView.swift */,
 				14F1AAA062C16F069CC38F48 /* GameStore.swift */,
 				73AE1F1B95A78552DBB53B6A /* Info.plist */,
@@ -228,10 +234,11 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 2630;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
 			};
 			buildConfigurationList = FDE49F0E2F8F6AE5D46F1C95 /* Build configuration list for PBXProject "Chess3D" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -240,6 +247,8 @@
 			);
 			mainGroup = 62E3E456BB543D8AA1DB2BCE;
 			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7717453BE5D5F9C7172BC58E /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -254,6 +263,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C027EC2EADAE4191BD982562 /* AIDifficulty.swift in Sources */,
 				8A34B1BE3357B2D9BB0B217E /* Board.swift in Sources */,
 				BAB424038232E0115E55F429 /* BoardNodeFactory.swift in Sources */,
 				54380550D39937D24995489A /* CheckDetector.swift in Sources */,
@@ -262,6 +272,7 @@
 				95D8BF1238FC7B20E133D5C2 /* ChessScene.swift in Sources */,
 				4E53442B571AD0B115505F29 /* ChessSceneViewController.swift in Sources */,
 				8165BC73B2BF415529E389B1 /* DesignSystem.swift in Sources */,
+				0FD11ECC82662D7A6982AD6C /* DifficultyPickerView.swift in Sources */,
 				B08611DAC8CD6716A0F9FB3D /* Evaluator.swift in Sources */,
 				ACCD769D092351027B2F8651 /* GameContainerView.swift in Sources */,
 				773A9238AA02ECB3896C0A9A /* GameState.swift in Sources */,
@@ -340,7 +351,6 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -349,12 +359,11 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -383,7 +392,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = XF6F28647K;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -401,7 +409,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = XF6F28647K;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -451,7 +458,6 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -466,13 +472,12 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;

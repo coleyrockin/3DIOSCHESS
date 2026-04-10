@@ -39,7 +39,7 @@ final class ChessScene {
                 return PieceType(rawValue: String(parts[2])) ?? .pawn
             }()
             let targetY = self.position(for: square, pieceType: pieceType).y + liftY
-            let action = SCNAction.moveTo(y: CGFloat(targetY), duration: 0.12)
+            let action = SCNAction.move(to: SCNVector3(node.position.x, targetY, node.position.z), duration: 0.12)
             action.timingMode = .easeOut
             node.runAction(action, forKey: "pieceLift")
         }
@@ -279,17 +279,22 @@ final class ChessScene {
             node.position = SCNVector3(x, y, z)
         }
 
-        // Phase 3: Land with bounce
-        let squash = SCNAction.scaleY(to: 0.92, duration: landDuration * 0.4)
-        squash.timingMode = .easeIn
-        let stretch = SCNAction.scaleY(to: 1.0, duration: landDuration * 0.6)
-        stretch.timingMode = .easeOut
-        let landBounce = SCNAction.sequence([squash, stretch])
+        // Phase 3: Land with squash-stretch bounce
+        let landSnap = SCNAction.move(to: destination, duration: landDuration * 0.3)
+        landSnap.timingMode = .easeIn
 
-        let snapToFinal = SCNAction.move(to: destination, duration: landDuration * 0.3)
-        snapToFinal.timingMode = .easeIn
+        let squash = SCNAction.customAction(duration: landDuration * 0.4) { node, elapsed in
+            let progress = Float(elapsed / (landDuration * 0.4))
+            let yScale = 1.0 - 0.08 * progress
+            node.scale = SCNVector3(1, yScale, 1)
+        }
+        let stretch = SCNAction.customAction(duration: landDuration * 0.6) { node, elapsed in
+            let progress = Float(elapsed / (landDuration * 0.6))
+            let yScale = 0.92 + 0.08 * progress
+            node.scale = SCNVector3(1, yScale, 1)
+        }
 
-        let landGroup = SCNAction.group([snapToFinal, landBounce])
+        let landGroup = SCNAction.group([landSnap, .sequence([squash, stretch])])
 
         node.runAction(.sequence([lift, travel, landGroup]))
     }
@@ -540,7 +545,7 @@ final class ChessScene {
             cameraNode.removeAction(forKey: "idleDrift")
             let sweep = SCNAction.group([
                 .move(to: SCNVector3(2.5, 9.5, -7.0), duration: 2.0),
-                .rotateTo(x: CGFloat(-.pi / 3.2), y: CGFloat(.pi / 8), z: 0, duration: 2.0, usesShortestUnitArc: true)
+                .rotateTo(x: CGFloat(-Double.pi / 3.2), y: CGFloat(Double.pi / 8), z: 0, duration: 2.0, usesShortestUnitArc: true)
             ])
             sweep.timingMode = .easeInEaseOut
             cameraNode.runAction(sweep, forKey: "checkmateZoom")

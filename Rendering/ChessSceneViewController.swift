@@ -107,5 +107,8 @@ final class ChessSceneViewController: UIViewController {
         scnView.preferredFramesPerSecond = 60
         scnView.rendersContinuously = false
         scnView.isPlaying = true
+
+        // renderingAPI is set at init time via SCNView(frame:options:)
+        // Metal is the default on modern iOS
     }
 }
