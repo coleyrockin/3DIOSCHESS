@@ -309,17 +309,51 @@ final class GameStore: ObservableObject {
 
     private func playTapSound() {
         AudioServicesPlaySystemSound(1105)
+        let generator = UIImpactFeedbackGenerator(style: .light)
+        generator.prepare()
+        generator.impactOccurred()
     }
 
     private func provideFeedback(capture: Bool) {
-        let soundID: SystemSoundID = capture ? 1151 : 1104
-        AudioServicesPlaySystemSound(soundID)
-
-        guard UIDevice.current.userInterfaceIdiom == .phone else {
-            return
+        if capture {
+            AudioServicesPlaySystemSound(1151)
+            let generator = UINotificationFeedbackGenerator()
+            generator.prepare()
+            generator.notificationOccurred(.success)
+        } else {
+            AudioServicesPlaySystemSound(1104)
+            let generator = UIImpactFeedbackGenerator(style: .rigid)
+            generator.prepare()
+            generator.impactOccurred()
         }
-        let generator = UIImpactFeedbackGenerator(style: capture ? .medium : .light)
-        generator.prepare()
-        generator.impactOccurred()
+
+        provideStatusFeedback()
+    }
+
+    private func provideStatusFeedback() {
+        switch state.status {
+        case .check:
+            let generator = UINotificationFeedbackGenerator()
+            generator.prepare()
+            generator.notificationOccurred(.warning)
+        case .checkmate, .resigned:
+            let generator = UINotificationFeedbackGenerator()
+            generator.prepare()
+            generator.notificationOccurred(state.winner == localPlayerColor ? .success : .error)
+        case .stalemate, .fiftyMoveRule, .insufficientMaterial, .threefoldRepetition:
+            let generator = UINotificationFeedbackGenerator()
+            generator.prepare()
+            generator.notificationOccurred(.warning)
+        case .ongoing:
+            break
+        }
+    }
+
+    private var localPlayerColor: PieceColor {
+        switch mode {
+        case .online: return localOnlineColor
+        case .localAI: return .white
+        case .hotSeat: return state.turn.opposite
+        }
     }
 }
