@@ -37,7 +37,7 @@ final class ChessScene {
             if let animatedMove, pieceNodes[animatedMove.from] != nil {
                 animate(move: animatedMove, resultingBoard: board)
             } else {
-                rebuildPieces(with: board)
+                syncPieces(with: board)
             }
             lastRenderedBoard = board
         }
@@ -132,26 +132,33 @@ final class ChessScene {
         cameraNode.runAction(.repeatForever(.sequence([driftA, driftB])), forKey: "idleDrift")
     }
 
-    private func rebuildPieces(with board: Board) {
-        pieceNodes.values.forEach { $0.removeFromParentNode() }
-        pieceNodes.removeAll()
+    private func syncPieces(with board: Board) {
+        let newPieces = Dictionary(uniqueKeysWithValues: board.allPieces().map { ($0.0, $0.1) })
+
+        // Remove nodes for squares that no longer have the same piece
+        for (square, node) in pieceNodes {
+            if newPieces[square] == nil {
+                node.removeFromParentNode()
+                pieceNodes.removeValue(forKey: square)
+            }
+        }
+
+        // Add nodes for new/changed pieces
+        for (square, piece) in newPieces {
+            if pieceNodes[square] == nil {
+                let node = PieceNodeFactory.makeNode(for: piece, square: square)
+                node.position = position(for: square, pieceType: piece.type)
+                piecesRoot.addChildNode(node)
+                pieceNodes[square] = node
+            }
+        }
+
         activeCheckKingSquare = nil
-
-        let sortedPieces = board.allPieces().sorted { lhs, rhs in
-            lhs.0 < rhs.0
-        }
-
-        for (square, piece) in sortedPieces {
-            let node = PieceNodeFactory.makeNode(for: piece, square: square)
-            node.position = position(for: square, pieceType: piece.type)
-            piecesRoot.addChildNode(node)
-            pieceNodes[square] = node
-        }
     }
 
     private func animate(move: Move, resultingBoard: Board) {
         guard let movingNode = pieceNodes.removeValue(forKey: move.from) else {
-            rebuildPieces(with: resultingBoard)
+            syncPieces(with: resultingBoard)
             return
         }
 
@@ -178,7 +185,7 @@ final class ChessScene {
         pieceNodes[move.to] = movingNode
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) { [weak self] in
-            self?.rebuildPieces(with: resultingBoard)
+            self?.syncPieces(with: resultingBoard)
         }
     }
 
