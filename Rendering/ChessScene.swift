@@ -574,6 +574,8 @@ final class ChessScene {
             confetti.spreadingAngle = 60
             confetti.blendMode = .additive
             confetti.isLightingEnabled = false
+            confetti.loops = false
+            confetti.emissionDuration = 5.0
             confetti.emitterShape = SCNBox(width: 8, height: 0.1, length: 8, chamferRadius: 0)
 
             let confettiNode = SCNNode()
@@ -611,6 +613,7 @@ final class ChessScene {
 
             // Auto-fade text after 4 seconds
             DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                guard textNode.parent != nil else { return }
                 let fadeOut = SCNAction.fadeOut(duration: 1.0)
                 textNode.runAction(.sequence([fadeOut, .removeFromParentNode()]))
             }
