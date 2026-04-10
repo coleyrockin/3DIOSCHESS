@@ -316,9 +316,19 @@ enum PieceNodeFactory {
         case .king:   glowY = 0.50
         }
         glowNode.position.y = glowY
-        glowNode.opacity = 0.72
+        glowNode.opacity = 0.65
+        glowNode.name = "internalGlow"
+
+        // Randomized gentle pulse so pieces don't sync
+        let randomDelay = Double.random(in: 0...2.0)
+        let fadeUp = SCNAction.fadeOpacity(to: 0.95, duration: 1.25)
+        let fadeDown = SCNAction.fadeOpacity(to: 0.55, duration: 1.25)
+        fadeUp.timingMode = .easeInEaseOut
+        fadeDown.timingMode = .easeInEaseOut
+        let pulse = SCNAction.repeatForever(.sequence([fadeUp, fadeDown]))
+        glowNode.runAction(.sequence([.wait(duration: randomDelay), pulse]))
+
         node.addChildNode(glowNode)
-        // Static glow — no per-piece animation to reduce concurrent GPU work
     }
 
     private static func material(for color: PieceColor) -> SCNMaterial {
