@@ -109,6 +109,27 @@ final class ChessScene {
         rimLightNode.position = SCNVector3(2.6, 8.8, 5.8)
         scene.rootNode.addChildNode(rimLightNode)
 
+        // Atmospheric dust motes
+        let atmosphere = SCNParticleSystem()
+        atmosphere.birthRate = 8
+        atmosphere.particleLifeSpan = 6.0
+        atmosphere.particleLifeSpanVariation = 2.0
+        atmosphere.particleSize = 0.007
+        atmosphere.particleSizeVariation = 0.004
+        atmosphere.particleColor = UIColor.white.withAlphaComponent(0.20)
+        atmosphere.particleVelocity = 0.08
+        atmosphere.particleVelocityVariation = 0.05
+        atmosphere.acceleration = SCNVector3(0, 0.02, 0)
+        atmosphere.spreadingAngle = 180
+        atmosphere.blendMode = .additive
+        atmosphere.isLightingEnabled = false
+        atmosphere.emitterShape = SCNBox(width: 12, height: 8, length: 12, chamferRadius: 0)
+
+        let atmosphereNode = SCNNode()
+        atmosphereNode.position = SCNVector3(0, 4, 0)
+        atmosphereNode.addParticleSystem(atmosphere)
+        scene.rootNode.addChildNode(atmosphereNode)
+
         startCameraIdleMotion()
     }
 
