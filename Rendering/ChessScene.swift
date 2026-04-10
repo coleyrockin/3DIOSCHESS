@@ -28,6 +28,21 @@ final class ChessScene {
         scene = SCNScene()
         highlighter = SelectionHighlighter(squareSize: BoardNodeFactory.squareSize)
         setupScene()
+
+        highlighter.onPieceLift = { [weak self] square, isLifted in
+            guard let self, let node = self.pieceNodes[square] else { return }
+            let liftY: Float = isLifted ? 0.3 : 0
+            let pieceType: PieceType = {
+                guard let name = node.name else { return .pawn }
+                let parts = name.split(separator: "_")
+                guard parts.count >= 3 else { return .pawn }
+                return PieceType(rawValue: String(parts[2])) ?? .pawn
+            }()
+            let targetY = self.position(for: square, pieceType: pieceType).y + liftY
+            let action = SCNAction.moveTo(y: CGFloat(targetY), duration: 0.12)
+            action.timingMode = .easeOut
+            node.runAction(action, forKey: "pieceLift")
+        }
     }
 
     func setBoard(_ board: Board, animatedMove: Move?, status: GameStatus, checkedKing: PieceColor?) {
