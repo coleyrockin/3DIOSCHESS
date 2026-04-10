@@ -90,24 +90,55 @@ enum PieceNodeFactory {
 
         switch piece.type {
         case .pawn:
-            let body = SCNCapsule(capRadius: 0.14, height: 0.38)
-            body.materials = [material(for: piece.color)]
-            let bodyNode = SCNNode(geometry: body)
-            bodyNode.position.y = 0.30
-            root.addChildNode(bodyNode)
+            // Tapered collar above base
+            let collar = SCNCylinder(radius: 0.20, height: 0.06)
+            collar.materials = [material(for: piece.color)]
+            let collarNode = SCNNode(geometry: collar)
+            collarNode.position.y = 0.11
+            root.addChildNode(collarNode)
+
+            // Narrowing neck
+            let neck = SCNCone(topRadius: 0.10, bottomRadius: 0.17, height: 0.18)
+            neck.materials = [material(for: piece.color)]
+            let neckNode = SCNNode(geometry: neck)
+            neckNode.position.y = 0.23
+            root.addChildNode(neckNode)
+
+            // Spherical head
+            let head = SCNSphere(radius: 0.12)
+            head.materials = [material(for: piece.color)]
+            let headNode = SCNNode(geometry: head)
+            headNode.position.y = 0.42
+            root.addChildNode(headNode)
 
         case .rook:
-            let body = SCNBox(width: 0.32, height: 0.38, length: 0.32, chamferRadius: 0.04)
+            // Tapered tower body
+            let body = SCNCone(topRadius: 0.17, bottomRadius: 0.22, height: 0.36)
             body.materials = [material(for: piece.color)]
             let bodyNode = SCNNode(geometry: body)
-            bodyNode.position.y = 0.29
+            bodyNode.position.y = 0.26
             root.addChildNode(bodyNode)
 
-            let top = SCNBox(width: 0.40, height: 0.08, length: 0.40, chamferRadius: 0.03)
-            top.materials = [material(for: piece.color)]
-            let topNode = SCNNode(geometry: top)
-            topNode.position.y = 0.50
-            root.addChildNode(topNode)
+            // Battlement platform
+            let platform = SCNCylinder(radius: 0.20, height: 0.04)
+            platform.materials = [material(for: piece.color)]
+            let platformNode = SCNNode(geometry: platform)
+            platformNode.position.y = 0.46
+            root.addChildNode(platformNode)
+
+            // Three merlons (battlement teeth)
+            for i in 0..<3 {
+                let merlon = SCNBox(width: 0.08, height: 0.09, length: 0.08, chamferRadius: 0.01)
+                merlon.materials = [material(for: piece.color)]
+                let merlonNode = SCNNode(geometry: merlon)
+                let angle = Float(i) * (2 * .pi / 3)
+                merlonNode.position = SCNVector3(
+                    sin(angle) * 0.13,
+                    0.525,
+                    cos(angle) * 0.13
+                )
+                root.addChildNode(merlonNode)
+            }
 
         case .knight:
             let body = SCNCone(topRadius: 0.09, bottomRadius: 0.20, height: 0.54)
@@ -118,17 +149,36 @@ enum PieceNodeFactory {
             root.addChildNode(bodyNode)
 
         case .bishop:
-            let body = SCNCone(topRadius: 0.05, bottomRadius: 0.18, height: 0.58)
+            // Tapered body
+            let body = SCNCone(topRadius: 0.08, bottomRadius: 0.20, height: 0.42)
             body.materials = [material(for: piece.color)]
             let bodyNode = SCNNode(geometry: body)
-            bodyNode.position.y = 0.40
+            bodyNode.position.y = 0.29
             root.addChildNode(bodyNode)
 
-            let top = SCNSphere(radius: 0.07)
-            top.materials = [material(for: piece.color)]
-            let topNode = SCNNode(geometry: top)
-            topNode.position.y = 0.67
-            root.addChildNode(topNode)
+            // Mitre (pointed top)
+            let mitre = SCNCone(topRadius: 0.0, bottomRadius: 0.10, height: 0.20)
+            mitre.materials = [material(for: piece.color)]
+            let mitreNode = SCNNode(geometry: mitre)
+            mitreNode.position.y = 0.60
+            root.addChildNode(mitreNode)
+
+            // Mitre slot (thin dark strip across the point)
+            let slot = SCNBox(width: 0.14, height: 0.018, length: 0.035, chamferRadius: 0.004)
+            let slotMaterial = SCNMaterial()
+            slotMaterial.diffuse.contents = UIColor(red: 0.03, green: 0.04, blue: 0.06, alpha: 1.0)
+            slotMaterial.lightingModel = .constant
+            slot.materials = [slotMaterial]
+            let slotNode = SCNNode(geometry: slot)
+            slotNode.position.y = 0.58
+            root.addChildNode(slotNode)
+
+            // Finial sphere on top
+            let finial = SCNSphere(radius: 0.04)
+            finial.materials = [material(for: piece.color)]
+            let finialNode = SCNNode(geometry: finial)
+            finialNode.position.y = 0.72
+            root.addChildNode(finialNode)
 
         case .queen:
             let body = SCNCylinder(radius: 0.17, height: 0.62)
