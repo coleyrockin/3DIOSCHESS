@@ -411,32 +411,64 @@ final class ChessScene {
         clearCheckIndicators()
         activeCheckKingSquare = kingSquare
 
-        let pulseUp = SCNAction.scale(to: 1.08, duration: 0.42)
-        let pulseDown = SCNAction.scale(to: 1.0, duration: 0.42)
+        // King scale pulse
+        let pulseUp = SCNAction.scale(to: 1.10, duration: 0.38)
+        let pulseDown = SCNAction.scale(to: 1.0, duration: 0.38)
         pulseUp.timingMode = .easeInEaseOut
         pulseDown.timingMode = .easeInEaseOut
         kingNode.runAction(.repeatForever(.sequence([pulseUp, pulseDown])), forKey: "checkPulse")
 
-        let auraGeometry = SCNSphere(radius: 0.23)
-        let auraMaterial = SCNMaterial()
-        auraMaterial.diffuse.contents = UIColor.clear
-        auraMaterial.emission.contents = UIColor(red: 1.0, green: 0.22, blue: 0.33, alpha: 0.75)
-        auraMaterial.blendMode = .add
-        auraMaterial.lightingModel = .constant
-        auraGeometry.materials = [auraMaterial]
+        // Red pulsing ring under king
+        let ring = SCNTorus(ringRadius: 0.35, pipeRadius: 0.02)
+        let ringMat = SCNMaterial()
+        ringMat.diffuse.contents = UIColor.clear
+        ringMat.emission.contents = UIColor(red: 1.0, green: 0.15, blue: 0.20, alpha: 0.9)
+        ringMat.lightingModel = .constant
+        ringMat.blendMode = .add
+        ring.materials = [ringMat]
+        let ringNode = SCNNode(geometry: ring)
+        ringNode.name = "checkRing"
+        ringNode.position = SCNVector3(0, -PieceNodeFactory.height(for: .king) / 2 + 0.06, 0)
 
-        let auraNode = SCNNode(geometry: auraGeometry)
-        auraNode.name = "checkAura"
-        auraNode.position = SCNVector3(0, 0.38, 0)
-        auraNode.opacity = 0.58
+        let ringPulseUp = SCNAction.scale(to: 1.15, duration: 0.5)
+        let ringPulseDown = SCNAction.scale(to: 0.90, duration: 0.5)
+        ringPulseUp.timingMode = .easeInEaseOut
+        ringPulseDown.timingMode = .easeInEaseOut
+        ringNode.runAction(.repeatForever(.sequence([ringPulseUp, ringPulseDown])))
+        kingNode.addChildNode(ringNode)
 
-        let auraUp = SCNAction.fadeOpacity(to: 1.0, duration: 0.42)
-        let auraDown = SCNAction.fadeOpacity(to: 0.38, duration: 0.42)
-        auraUp.timingMode = .easeInEaseOut
-        auraDown.timingMode = .easeInEaseOut
-        auraNode.runAction(.repeatForever(.sequence([auraUp, auraDown])))
+        // Danger particles — floating red embers
+        let danger = SCNParticleSystem()
+        danger.birthRate = 18
+        danger.particleLifeSpan = 1.2
+        danger.particleLifeSpanVariation = 0.4
+        danger.particleSize = 0.018
+        danger.particleSizeVariation = 0.008
+        danger.particleColor = UIColor(red: 1.0, green: 0.2, blue: 0.15, alpha: 0.85)
+        danger.particleVelocity = 0.4
+        danger.particleVelocityVariation = 0.2
+        danger.acceleration = SCNVector3(0, 0.3, 0)
+        danger.spreadingAngle = 90
+        danger.blendMode = .additive
+        danger.isLightingEnabled = false
+        danger.emitterShape = SCNSphere(radius: 0.2)
 
-        kingNode.addChildNode(auraNode)
+        let dangerNode = SCNNode()
+        dangerNode.name = "checkDanger"
+        dangerNode.position = SCNVector3(0, 0.1, 0)
+        dangerNode.addParticleSystem(danger)
+        kingNode.addChildNode(dangerNode)
+
+        // Shift ambient light toward red
+        let warmShift = SCNAction.customAction(duration: 0.5) { [weak self] _, elapsed in
+            guard let self else { return }
+            let progress = min(Float(elapsed / 0.5), 1.0)
+            let r = 0.56 + (0.74 - 0.56) * CGFloat(progress)
+            let g = 0.62 - 0.12 * CGFloat(progress)
+            let b = 0.74 - 0.20 * CGFloat(progress)
+            self.fillLightNode.light?.color = UIColor(red: r, green: g, blue: b, alpha: 1.0)
+        }
+        fillLightNode.runAction(warmShift, forKey: "checkLightShift")
     }
 
     private func clearCheckIndicators() {
@@ -444,9 +476,16 @@ final class ChessScene {
 
         pieceNodes.values.forEach {
             $0.removeAction(forKey: "checkPulse")
+            $0.removeAction(forKey: "checkEmission")
             $0.childNode(withName: "checkAura", recursively: false)?.removeFromParentNode()
+            $0.childNode(withName: "checkRing", recursively: false)?.removeFromParentNode()
+            $0.childNode(withName: "checkDanger", recursively: false)?.removeFromParentNode()
             $0.scale = SCNVector3(1, 1, 1)
         }
+
+        // Reset ambient light
+        fillLightNode.removeAction(forKey: "checkLightShift")
+        fillLightNode.light?.color = UIColor(red: 0.56, green: 0.62, blue: 0.74, alpha: 1.0)
 
         activeCheckKingSquare = nil
     }
@@ -456,26 +495,94 @@ final class ChessScene {
             guard !isCheckmateEffectActive else { return }
             isCheckmateEffectActive = true
 
-            cameraNode.removeAction(forKey: "idleDrift")
-            let zoom = SCNAction.group([
-                .move(to: SCNVector3(0, 10.0, -7.3), duration: 1.8),
-                .rotateTo(x: CGFloat(-.pi / 3.45), y: 0, z: 0, duration: 1.8, usesShortestUnitArc: true)
-            ])
-            zoom.timingMode = .easeInEaseOut
-            cameraNode.runAction(zoom, forKey: "checkmateZoom")
+            clearCheckIndicators()
 
+            // Winner color defaults to cyan (white wins)
+            let winnerColor = UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 1.0)
+
+            // Camera sweep — orbit 30 degrees while zooming in
+            cameraNode.removeAction(forKey: "idleDrift")
+            let sweep = SCNAction.group([
+                .move(to: SCNVector3(2.5, 9.5, -7.0), duration: 2.0),
+                .rotateTo(x: CGFloat(-.pi / 3.2), y: CGFloat(.pi / 8), z: 0, duration: 2.0, usesShortestUnitArc: true)
+            ])
+            sweep.timingMode = .easeInEaseOut
+            cameraNode.runAction(sweep, forKey: "checkmateZoom")
+
+            // Dim ambient light
             let startIntensity = fillLightNode.light?.intensity ?? defaultAmbientIntensity
-            let dimAction = SCNAction.customAction(duration: 1.8) { [weak self] _, elapsed in
+            let dimAction = SCNAction.customAction(duration: 2.0) { [weak self] _, elapsed in
                 guard let self else { return }
-                let progress = min(max(elapsed / 1.8, 0), 1)
-                self.fillLightNode.light?.intensity = startIntensity - ((startIntensity - 170) * progress)
+                let progress = min(max(elapsed / 2.0, 0), 1)
+                self.fillLightNode.light?.intensity = startIntensity - ((startIntensity - 180) * progress)
             }
             fillLightNode.runAction(dimAction, forKey: "checkmateDim")
+
+            // Victory particle rain from above
+            let confetti = SCNParticleSystem()
+            confetti.birthRate = 60
+            confetti.particleLifeSpan = 3.0
+            confetti.particleLifeSpanVariation = 1.0
+            confetti.particleSize = 0.03
+            confetti.particleSizeVariation = 0.015
+            confetti.particleColor = winnerColor
+            confetti.particleColorVariation = SCNVector4(0.2, 0.2, 0.2, 0)
+            confetti.particleVelocity = 0.5
+            confetti.particleVelocityVariation = 0.3
+            confetti.acceleration = SCNVector3(0, -2.0, 0)
+            confetti.spreadingAngle = 60
+            confetti.blendMode = .additive
+            confetti.isLightingEnabled = false
+            confetti.emitterShape = SCNBox(width: 8, height: 0.1, length: 8, chamferRadius: 0)
+
+            let confettiNode = SCNNode()
+            confettiNode.name = "checkmateConfetti"
+            confettiNode.position = SCNVector3(0, 8, 0)
+            confettiNode.addParticleSystem(confetti)
+            scene.rootNode.addChildNode(confettiNode)
+
+            // 3D "CHECKMATE" text
+            let textGeometry = SCNText(string: status == .resigned ? "RESIGNED" : "CHECKMATE", extrusionDepth: 0.08)
+            textGeometry.font = UIFont.systemFont(ofSize: 0.8, weight: .heavy)
+            textGeometry.flatness = 0.1
+            textGeometry.chamferRadius = 0.02
+            let textMaterial = SCNMaterial()
+            textMaterial.diffuse.contents = UIColor.clear
+            textMaterial.emission.contents = winnerColor
+            textMaterial.lightingModel = .constant
+            textGeometry.materials = [textMaterial]
+
+            let textNode = SCNNode(geometry: textGeometry)
+            textNode.name = "checkmateText"
+            let (minBound, maxBound) = textNode.boundingBox
+            let textWidth = maxBound.x - minBound.x
+            let textHeight = maxBound.y - minBound.y
+            textNode.position = SCNVector3(-textWidth / 2, 2.5, -textHeight / 2)
+            textNode.scale = SCNVector3(0.01, 0.01, 0.01)
+            scene.rootNode.addChildNode(textNode)
+
+            // Scale text in with bounce
+            let scaleIn = SCNAction.scale(to: 1.0, duration: 0.6)
+            scaleIn.timingMode = .easeOut
+            let overshoot = SCNAction.scale(to: 1.08, duration: 0.15)
+            let settle = SCNAction.scale(to: 1.0, duration: 0.15)
+            textNode.runAction(.sequence([scaleIn, overshoot, settle]))
+
+            // Auto-fade text after 4 seconds
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                let fadeOut = SCNAction.fadeOut(duration: 1.0)
+                textNode.runAction(.sequence([fadeOut, .removeFromParentNode()]))
+            }
+
             return
         }
 
         guard isCheckmateEffectActive else { return }
         isCheckmateEffectActive = false
+
+        // Clean up checkmate effects
+        scene.rootNode.childNode(withName: "checkmateConfetti", recursively: false)?.removeFromParentNode()
+        scene.rootNode.childNode(withName: "checkmateText", recursively: false)?.removeFromParentNode()
 
         cameraNode.removeAction(forKey: "checkmateZoom")
         let reset = SCNAction.group([
@@ -495,6 +602,7 @@ final class ChessScene {
 
         fillLightNode.removeAction(forKey: "checkmateDim")
         fillLightNode.light?.intensity = defaultAmbientIntensity
+        fillLightNode.light?.color = UIColor(red: 0.56, green: 0.62, blue: 0.74, alpha: 1.0)
     }
 
     private func kingSquare(for color: PieceColor, in board: Board) -> Square? {
