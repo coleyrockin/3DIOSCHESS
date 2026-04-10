@@ -70,12 +70,12 @@ enum PieceNodeFactory {
 
     static func height(for pieceType: PieceType) -> Float {
         switch pieceType {
-        case .pawn: return 0.55
-        case .knight: return 0.70
-        case .bishop: return 0.72
-        case .rook: return 0.58
-        case .queen: return 0.82
-        case .king: return 0.92
+        case .pawn:   return 0.54
+        case .knight: return 0.66
+        case .bishop: return 0.76
+        case .rook:   return 0.60
+        case .queen:  return 0.80
+        case .king:   return 0.95
         }
     }
 
@@ -141,12 +141,45 @@ enum PieceNodeFactory {
             }
 
         case .knight:
-            let body = SCNCone(topRadius: 0.09, bottomRadius: 0.20, height: 0.54)
-            body.materials = [material(for: piece.color)]
-            let bodyNode = SCNNode(geometry: body)
-            bodyNode.position.y = 0.38
-            bodyNode.eulerAngles.z = -.pi / 10
-            root.addChildNode(bodyNode)
+            // Neck — angled cylinder
+            let neck = SCNCylinder(radius: 0.11, height: 0.28)
+            neck.materials = [material(for: piece.color)]
+            let neckNode = SCNNode(geometry: neck)
+            neckNode.position = SCNVector3(0, 0.24, -0.04)
+            neckNode.eulerAngles.z = -0.25
+            root.addChildNode(neckNode)
+
+            // Head — elongated capsule, tilted forward
+            let head = SCNCapsule(capRadius: 0.09, height: 0.26)
+            head.materials = [material(for: piece.color)]
+            let headNode = SCNNode(geometry: head)
+            headNode.position = SCNVector3(0, 0.44, -0.10)
+            headNode.eulerAngles.z = 0.45
+            root.addChildNode(headNode)
+
+            // Muzzle — small capsule extending forward-down
+            let muzzle = SCNCapsule(capRadius: 0.055, height: 0.14)
+            muzzle.materials = [material(for: piece.color)]
+            let muzzleNode = SCNNode(geometry: muzzle)
+            muzzleNode.position = SCNVector3(0, 0.42, -0.20)
+            muzzleNode.eulerAngles.z = 1.1
+            root.addChildNode(muzzleNode)
+
+            // Left ear
+            let earL = SCNCone(topRadius: 0.0, bottomRadius: 0.035, height: 0.10)
+            earL.materials = [material(for: piece.color)]
+            let earLNode = SCNNode(geometry: earL)
+            earLNode.position = SCNVector3(-0.05, 0.56, -0.06)
+            earLNode.eulerAngles.z = 0.3
+            root.addChildNode(earLNode)
+
+            // Right ear
+            let earR = SCNCone(topRadius: 0.0, bottomRadius: 0.035, height: 0.10)
+            earR.materials = [material(for: piece.color)]
+            let earRNode = SCNNode(geometry: earR)
+            earRNode.position = SCNVector3(0.05, 0.56, -0.06)
+            earRNode.eulerAngles.z = -0.3
+            root.addChildNode(earRNode)
 
         case .bishop:
             // Tapered body
@@ -181,36 +214,76 @@ enum PieceNodeFactory {
             root.addChildNode(finialNode)
 
         case .queen:
-            let body = SCNCylinder(radius: 0.17, height: 0.62)
+            // Tapered body
+            let body = SCNCone(topRadius: 0.10, bottomRadius: 0.22, height: 0.52)
             body.materials = [material(for: piece.color)]
             let bodyNode = SCNNode(geometry: body)
-            bodyNode.position.y = 0.39
+            bodyNode.position.y = 0.34
             root.addChildNode(bodyNode)
 
-            let crown = SCNTorus(ringRadius: 0.13, pipeRadius: 0.03)
-            crown.materials = [crownMaterial]
-            let crownNode = SCNNode(geometry: crown)
-            crownNode.position.y = 0.72
-            root.addChildNode(crownNode)
+            // Crown ring
+            let crownRing = SCNTorus(ringRadius: 0.12, pipeRadius: 0.025)
+            crownRing.materials = [crownMaterial]
+            let crownRingNode = SCNNode(geometry: crownRing)
+            crownRingNode.position.y = 0.62
+            root.addChildNode(crownRingNode)
+
+            // Crown points — 5 small cones arrayed around the top
+            for i in 0..<5 {
+                let point = SCNCone(topRadius: 0.0, bottomRadius: 0.025, height: 0.09)
+                point.materials = [crownMaterial]
+                let pointNode = SCNNode(geometry: point)
+                let angle = Float(i) * (2 * .pi / 5)
+                pointNode.position = SCNVector3(
+                    sin(angle) * 0.12,
+                    0.68,
+                    cos(angle) * 0.12
+                )
+                root.addChildNode(pointNode)
+            }
+
+            // Crown orb on top
+            let orb = SCNSphere(radius: 0.04)
+            orb.materials = [crownMaterial]
+            let orbNode = SCNNode(geometry: orb)
+            orbNode.position.y = 0.76
+            root.addChildNode(orbNode)
 
         case .king:
-            let body = SCNCylinder(radius: 0.17, height: 0.68)
+            // Tapered body
+            let body = SCNCone(topRadius: 0.11, bottomRadius: 0.22, height: 0.56)
             body.materials = [material(for: piece.color)]
             let bodyNode = SCNNode(geometry: body)
-            bodyNode.position.y = 0.42
+            bodyNode.position.y = 0.36
             root.addChildNode(bodyNode)
 
-            let crossVertical = SCNBox(width: 0.05, height: 0.19, length: 0.05, chamferRadius: 0.01)
-            crossVertical.materials = [crownMaterial]
-            let verticalNode = SCNNode(geometry: crossVertical)
-            verticalNode.position.y = 0.79
-            root.addChildNode(verticalNode)
+            // Crown collar
+            let collar = SCNTorus(ringRadius: 0.13, pipeRadius: 0.02)
+            collar.materials = [crownMaterial]
+            let collarNode = SCNNode(geometry: collar)
+            collarNode.position.y = 0.62
+            root.addChildNode(collarNode)
 
-            let crossHorizontal = SCNBox(width: 0.16, height: 0.04, length: 0.05, chamferRadius: 0.01)
-            crossHorizontal.materials = [crownMaterial]
-            let horizontalNode = SCNNode(geometry: crossHorizontal)
-            horizontalNode.position.y = 0.79
-            root.addChildNode(horizontalNode)
+            // Orb
+            let orb = SCNSphere(radius: 0.05)
+            orb.materials = [crownMaterial]
+            let orbNode = SCNNode(geometry: orb)
+            orbNode.position.y = 0.72
+            root.addChildNode(orbNode)
+
+            // Cross vertical
+            let crossV = SCNBox(width: 0.04, height: 0.18, length: 0.04, chamferRadius: 0.008)
+            crossV.materials = [crownMaterial]
+            let crossVNode = SCNNode(geometry: crossV)
+            crossVNode.position.y = 0.84
+            root.addChildNode(crossVNode)
+
+            // Cross horizontal
+            let crossH = SCNBox(width: 0.14, height: 0.04, length: 0.04, chamferRadius: 0.008)
+            crossH.materials = [crownMaterial]
+            let crossHNode = SCNNode(geometry: crossH)
+            crossHNode.position.y = 0.86
+            root.addChildNode(crossHNode)
         }
 
         addInternalGlow(to: root, for: piece)
@@ -235,12 +308,12 @@ enum PieceNodeFactory {
         // Position glow at ~40% of piece height so it sits naturally inside each piece
         let glowY: Float
         switch piece.type {
-        case .pawn:   glowY = 0.36
-        case .rook:   glowY = 0.38
-        case .knight: glowY = 0.42
-        case .bishop: glowY = 0.44
-        case .queen:  glowY = 0.50
-        case .king:   glowY = 0.55
+        case .pawn:   glowY = 0.30
+        case .rook:   glowY = 0.32
+        case .knight: glowY = 0.36
+        case .bishop: glowY = 0.40
+        case .queen:  glowY = 0.45
+        case .king:   glowY = 0.50
         }
         glowNode.position.y = glowY
         glowNode.opacity = 0.72
