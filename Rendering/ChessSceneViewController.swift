@@ -104,16 +104,8 @@ final class ChessSceneViewController: UIViewController {
     }
 
     private func optimizeRendering() {
-        // Optimize SceneKit rendering for better responsiveness
         scnView.preferredFramesPerSecond = 60
         scnView.rendersContinuously = false
-
-        // Optimize scene rendering
-        if let scene = scnView.scene {
-            scene.rootNode.enumerateChildNodes { node, _ in
-                node.castsShadow = false
-                node.renderingOrder = 0
-            }
-        }
+        scnView.isPlaying = true
     }
 }
