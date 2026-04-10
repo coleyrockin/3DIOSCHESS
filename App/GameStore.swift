@@ -8,6 +8,12 @@ struct MoveAnimation: Equatable {
     let sequence: Int
 }
 
+struct PendingPromotion: Equatable {
+    let move: Move
+    let color: PieceColor
+    let promotionSquare: Square
+}
+
 @MainActor
 final class GameStore: ObservableObject {
     @Published private(set) var state: GameState
@@ -18,6 +24,7 @@ final class GameStore: ObservableObject {
     @Published var moveAnimation: MoveAnimation?
     @Published var transientMessage: String?
     @Published var errorMessage: String?
+    @Published var pendingPromotion: PendingPromotion?
 
     let onlineSession: OnlineSession
     let onlineCoordinator: OnlineGameCoordinator
@@ -236,10 +243,39 @@ final class GameStore: ObservableObject {
         if let nonPromotion = candidates.first(where: { $0.promotion == nil }) {
             return nonPromotion
         }
-        if let queenPromotion = candidates.first(where: { $0.promotion == .queen }) {
-            return queenPromotion
+
+        // This is a promotion move — pause for user choice (unless AI)
+        if let promoMove = candidates.first(where: { $0.promotion != nil }) {
+            if mode == .localAI && state.turn == .black {
+                return candidates.first(where: { $0.promotion == .queen })
+            }
+            pendingPromotion = PendingPromotion(
+                move: promoMove,
+                color: state.turn,
+                promotionSquare: destination
+            )
+            return nil
         }
+
         return candidates.first
+    }
+
+    func completePromotion(pieceType: PieceType) {
+        guard let promo = pendingPromotion else { return }
+        let move = Move(
+            from: promo.move.from,
+            to: promo.move.to,
+            promotion: pieceType,
+            isEnPassant: false,
+            isCastling: false
+        )
+        pendingPromotion = nil
+        commit(move: move, sendOnline: mode == .online)
+    }
+
+    func cancelPromotion() {
+        pendingPromotion = nil
+        deselect()
     }
 
     private func commit(move: Move, sendOnline: Bool) {

@@ -74,6 +74,80 @@ struct GameContainerView: View {
         .padding(10)
         .glassPanel(cornerRadius: cornerRadius + 8)
         .shadow(color: DesignSystem.neonBlue.opacity(0.18), radius: 30, x: 0, y: 12)
+        .overlay {
+            if let promo = store.pendingPromotion {
+                PromotionOverlay(color: promo.color) { pieceType in
+                    store.completePromotion(pieceType: pieceType)
+                } onCancel: {
+                    store.cancelPromotion()
+                }
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.75), value: store.pendingPromotion != nil)
+    }
+}
+
+private struct PromotionOverlay: View {
+    let color: PieceColor
+    let onSelect: (PieceType) -> Void
+    let onCancel: () -> Void
+
+    private let promotionTypes: [PieceType] = [.queen, .rook, .bishop, .knight]
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("Promote to:")
+                .font(.system(size: 18, weight: .bold, design: .rounded))
+                .foregroundStyle(DesignSystem.textPrimary)
+
+            HStack(spacing: 20) {
+                ForEach(promotionTypes, id: \.self) { type in
+                    Button {
+                        onSelect(type)
+                    } label: {
+                        Text(unicodeSymbol(for: type))
+                            .font(.system(size: 40))
+                            .frame(width: 60, height: 60)
+                            .background {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(accentColor.opacity(0.15))
+                            }
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(accentColor.opacity(0.5), lineWidth: 1.5)
+                            }
+                    }
+                }
+            }
+
+            Button("Cancel") {
+                onCancel()
+            }
+            .font(.system(size: 15, weight: .medium, design: .rounded))
+            .foregroundStyle(DesignSystem.textSecondary)
+        }
+        .padding(24)
+        .glassPanel(cornerRadius: 20)
+        .shadow(color: accentColor.opacity(0.3), radius: 20)
+    }
+
+    private var accentColor: Color {
+        color == .white ? DesignSystem.neonBlue : DesignSystem.glowPink
+    }
+
+    private func unicodeSymbol(for type: PieceType) -> String {
+        switch (type, color) {
+        case (.queen, .white):  return "\u{2655}"
+        case (.rook, .white):   return "\u{2656}"
+        case (.bishop, .white): return "\u{2657}"
+        case (.knight, .white): return "\u{2658}"
+        case (.queen, .black):  return "\u{265B}"
+        case (.rook, .black):   return "\u{265C}"
+        case (.bishop, .black): return "\u{265D}"
+        case (.knight, .black): return "\u{265E}"
+        default: return "?"
+        }
     }
 }
 
