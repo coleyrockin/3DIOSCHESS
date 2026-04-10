@@ -46,7 +46,8 @@ final class ChessSceneViewController: UIViewController {
         scnView.antialiasingMode = .multisampling2X
         scnView.isJitteringEnabled = false
         scnView.preferredFramesPerSecond = 60
-        scnView.rendersContinuously = true
+        scnView.rendersContinuously = false
+        scnView.isPlaying = true
         scnView.allowsCameraControl = true
         scnView.defaultCameraController.interactionMode = .orbitTurntable
         scnView.defaultCameraController.inertiaEnabled = true
@@ -105,8 +106,8 @@ final class ChessSceneViewController: UIViewController {
     private func optimizeRendering() {
         // Optimize SceneKit rendering for better responsiveness
         scnView.preferredFramesPerSecond = 60
-        scnView.rendersContinuously = true
-        
+        scnView.rendersContinuously = false
+
         // Optimize scene rendering
         if let scene = scnView.scene {
             scene.rootNode.enumerateChildNodes { node, _ in
