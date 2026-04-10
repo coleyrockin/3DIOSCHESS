@@ -176,15 +176,14 @@ final class ChessScene {
 
         if let destinationPiece = resultingBoard.piece(at: move.to) {
             let destination = position(for: move.to, pieceType: destinationPiece.type)
-            attachMoveTrail(to: movingNode, duration: 0.34)
-            let action = SCNAction.move(to: destination, duration: 0.34)
-            action.timingMode = .easeInEaseOut
-            movingNode.runAction(action)
+            let isCapture = move.isEnPassant || (lastRenderedBoard?.piece(at: move.to) != nil)
+            attachMoveTrail(to: movingNode, duration: isCapture ? 0.40 : 0.50)
+            arcMove(node: movingNode, to: destination, isKnight: destinationPiece.type == .knight, isCapture: isCapture)
         }
 
         pieceNodes[move.to] = movingNode
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
             self?.syncPieces(with: resultingBoard)
         }
     }
@@ -209,11 +208,54 @@ final class ChessScene {
         }
 
         let destination = SCNVector3(Float(to.file) - 3.5, rookNode.position.y, Float(to.rank) - 3.5)
-        attachMoveTrail(to: rookNode, duration: 0.28)
-        let action = SCNAction.move(to: destination, duration: 0.28)
-        action.timingMode = .easeInEaseOut
-        rookNode.runAction(action)
+        attachMoveTrail(to: rookNode, duration: 0.35)
+        arcMove(node: rookNode, to: destination, isKnight: false, isCapture: false)
         pieceNodes[to] = rookNode
+    }
+
+    private func arcMove(node: SCNNode, to destination: SCNVector3, isKnight: Bool, isCapture: Bool) {
+        let startPos = node.position
+        let peakHeight: Float = isKnight ? 1.2 : 0.6
+        let totalDuration: TimeInterval = isCapture ? 0.40 : 0.50
+
+        let liftDuration = totalDuration * 0.16
+        let travelDuration = totalDuration * 0.60
+        let landDuration = totalDuration * 0.24
+
+        // Phase 1: Lift
+        let liftPos = SCNVector3(startPos.x, startPos.y + peakHeight * 0.4, startPos.z)
+        let lift = SCNAction.move(to: liftPos, duration: liftDuration)
+        lift.timingMode = .easeOut
+
+        // Phase 2: Travel with arc (custom action for sine Y curve)
+        let travel = SCNAction.customAction(duration: travelDuration) { node, elapsed in
+            let progress = Float(elapsed / travelDuration)
+            let eased = progress * progress * (3.0 - 2.0 * progress) // smoothstep
+
+            let x = liftPos.x + (destination.x - liftPos.x) * eased
+            let z = liftPos.z + (destination.z - liftPos.z) * eased
+
+            // Sine arc for Y
+            let arcY = sin(Float(eased) * .pi) * peakHeight
+            let baseY = liftPos.y + (destination.y - liftPos.y) * eased
+            let y = baseY + arcY
+
+            node.position = SCNVector3(x, y, z)
+        }
+
+        // Phase 3: Land with bounce
+        let squash = SCNAction.scaleY(to: 0.92, duration: landDuration * 0.4)
+        squash.timingMode = .easeIn
+        let stretch = SCNAction.scaleY(to: 1.0, duration: landDuration * 0.6)
+        stretch.timingMode = .easeOut
+        let landBounce = SCNAction.sequence([squash, stretch])
+
+        let snapToFinal = SCNAction.move(to: destination, duration: landDuration * 0.3)
+        snapToFinal.timingMode = .easeIn
+
+        let landGroup = SCNAction.group([snapToFinal, landBounce])
+
+        node.runAction(.sequence([lift, travel, landGroup]))
     }
 
     private func attachMoveTrail(to node: SCNNode, duration: TimeInterval) {
