@@ -94,13 +94,17 @@ struct GameHUDView: View {
                 .font(.system(size: DesignSystem.minimumBodyFont, weight: .medium, design: .rounded))
                 .foregroundStyle(statusColor)
 
-            Text("Captured by White: \(capturedText(store.state.capturedByWhite, color: .black))")
-                .font(.system(size: DesignSystem.minimumBodyFont, weight: .regular, design: .rounded))
-                .foregroundStyle(DesignSystem.textSecondary)
+            capturedPiecesRow(
+                label: "White captured:",
+                pieces: store.state.capturedByWhite,
+                pieceColor: .black
+            )
 
-            Text("Captured by Black: \(capturedText(store.state.capturedByBlack, color: .white))")
-                .font(.system(size: DesignSystem.minimumBodyFont, weight: .regular, design: .rounded))
-                .foregroundStyle(DesignSystem.textSecondary)
+            capturedPiecesRow(
+                label: "Black captured:",
+                pieces: store.state.capturedByBlack,
+                pieceColor: .white
+            )
 
             if store.mode == .online {
                 Text(store.isLocalPlayersTurn ? "Your move" : "Opponent move")
@@ -156,22 +160,68 @@ struct GameHUDView: View {
         }
     }
 
-    private func capturedText(_ pieces: [PieceType], color: PieceColor) -> String {
-        guard !pieces.isEmpty else { return "-" }
-        return pieces.map { symbol(for: $0, color: color) }.joined(separator: " ")
+    @ViewBuilder
+    private func capturedPiecesRow(label: String, pieces: [PieceType], pieceColor: PieceColor) -> some View {
+        HStack(spacing: 4) {
+            Text(label)
+                .font(.system(size: DesignSystem.minimumBodyFont, weight: .regular, design: .rounded))
+                .foregroundStyle(DesignSystem.textSecondary)
+
+            let sorted = pieces.sorted { materialValue($0) > materialValue($1) }
+            ForEach(Array(sorted.enumerated()), id: \.offset) { _, type in
+                Text(unicodeSymbol(for: type, color: pieceColor))
+                    .font(.system(size: 20))
+                    .foregroundStyle(pieceColor == .white ? DesignSystem.neonBlue : DesignSystem.glowPink)
+                    .transition(.scale.combined(with: .opacity))
+            }
+
+            let advantage = materialAdvantage(pieces: pieces, color: pieceColor)
+            if advantage > 0 {
+                Text("+\(advantage)")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(DesignSystem.gold)
+            }
+
+            Spacer()
+        }
+        .animation(.spring(response: 0.3, dampingFraction: 0.7), value: pieces.count)
     }
 
-    private func symbol(for type: PieceType, color: PieceColor) -> String {
-        let base: String
+    private func materialValue(_ type: PieceType) -> Int {
         switch type {
-        case .king: base = "K"
-        case .queen: base = "Q"
-        case .rook: base = "R"
-        case .bishop: base = "B"
-        case .knight: base = "N"
-        case .pawn: base = "P"
+        case .queen: return 9
+        case .rook: return 5
+        case .bishop: return 3
+        case .knight: return 3
+        case .pawn: return 1
+        case .king: return 0
         }
-        return color == .white ? base : base.lowercased()
+    }
+
+    private func materialAdvantage(pieces: [PieceType], color: PieceColor) -> Int {
+        let myCaptures = pieces.reduce(0) { $0 + materialValue($1) }
+        let theirCaptures: [PieceType] = color == .white
+            ? store.state.capturedByBlack
+            : store.state.capturedByWhite
+        let theirTotal = theirCaptures.reduce(0) { $0 + materialValue($1) }
+        return myCaptures - theirTotal
+    }
+
+    private func unicodeSymbol(for type: PieceType, color: PieceColor) -> String {
+        switch (type, color) {
+        case (.king, .white):   return "\u{2654}"
+        case (.queen, .white):  return "\u{2655}"
+        case (.rook, .white):   return "\u{2656}"
+        case (.bishop, .white): return "\u{2657}"
+        case (.knight, .white): return "\u{2658}"
+        case (.pawn, .white):   return "\u{2659}"
+        case (.king, .black):   return "\u{265A}"
+        case (.queen, .black):  return "\u{265B}"
+        case (.rook, .black):   return "\u{265C}"
+        case (.bishop, .black): return "\u{265D}"
+        case (.knight, .black): return "\u{265E}"
+        case (.pawn, .black):   return "\u{265F}"
+        }
     }
 }
 
