@@ -32,7 +32,7 @@ final class SaveManager {
     func save(state: GameState, history: [GameState], mode: GameMode) throws {
         let payload = SavedGame(state: state, history: history, mode: mode, savedAt: Date())
         let data = try encoder.encode(payload)
-        try data.write(to: saveURL(), options: .atomic)
+        try data.write(to: saveURL(), options: [.atomic, .completeFileProtection])
     }
 
     func load() throws -> SavedGame {

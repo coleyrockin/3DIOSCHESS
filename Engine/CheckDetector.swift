@@ -14,6 +14,10 @@ enum CheckDetector {
         return isSquareAttacked(kingSquare, by: color.opposite, in: state)
     }
 
+    static func areKingsPresent(in state: GameState) -> Bool {
+        kingSquare(for: .white, in: state) != nil && kingSquare(for: .black, in: state) != nil
+    }
+
     static func isSquareAttacked(_ square: Square, by attacker: PieceColor, in state: GameState) -> Bool {
         if pawnAttackExists(on: square, by: attacker, in: state) {
             return true

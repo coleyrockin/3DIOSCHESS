@@ -104,6 +104,19 @@ enum Rules {
     }
 
     static func updateStatus(_ state: inout GameState) {
+        if !CheckDetector.areKingsPresent(in: state) {
+            state.status = .checkmate
+            if CheckDetector.kingSquare(for: .white, in: state) == nil {
+                state.winner = .black
+            } else if CheckDetector.kingSquare(for: .black, in: state) == nil {
+                state.winner = .white
+            } else {
+                state.winner = nil
+            }
+            state.checkedKing = nil
+            return
+        }
+
         // Draw: 50-move rule (100 half-moves = 50 full moves without pawn move or capture)
         if state.halfmoveClock >= 100 {
             state.status = .fiftyMoveRule

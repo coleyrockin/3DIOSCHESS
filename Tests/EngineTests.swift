@@ -93,6 +93,48 @@ final class EngineTests: XCTestCase {
         XCTAssertFalse(CheckDetector.isKingInCheck(color: .white, in: state))
     }
 
+    func testKingsPresenceValidation() {
+        var board = Board.empty
+        board.setPiece(Piece(color: .white, type: .king), at: Square(algebraic: "e1")!)
+        board.setPiece(Piece(color: .black, type: .king), at: Square(algebraic: "e8")!)
+        var state = GameState(board: board, turn: .white)
+        XCTAssertTrue(CheckDetector.areKingsPresent(in: state))
+
+        board.setPiece(nil, at: Square(algebraic: "e8")!)
+        state = GameState(board: board, turn: .white)
+        XCTAssertFalse(CheckDetector.areKingsPresent(in: state))
+    }
+
+    func testCannotCaptureKing() {
+        var board = Board.empty
+        board.setPiece(Piece(color: .white, type: .king), at: Square(algebraic: "a1")!)
+        board.setPiece(Piece(color: .white, type: .rook), at: Square(algebraic: "e1")!)
+        board.setPiece(Piece(color: .black, type: .king), at: Square(algebraic: "e8")!)
+        let state = GameState(
+            board: board,
+            turn: .white,
+            castlingRights: CastlingRights(
+                whiteKingSide: false,
+                whiteQueenSide: false,
+                blackKingSide: false,
+                blackQueenSide: false
+            )
+        )
+
+        let moves = Rules.legalMoves(from: Square(algebraic: "e1")!, in: state)
+        XCTAssertFalse(moves.contains { $0.to == Square(algebraic: "e8")! })
+    }
+
+    func testMissingKingTreatedAsTerminal() {
+        var board = Board.empty
+        board.setPiece(Piece(color: .white, type: .king), at: Square(algebraic: "e1")!)
+        // black king intentionally missing
+        var state = GameState(board: board, turn: .black)
+        Rules.updateStatus(&state)
+        XCTAssertEqual(state.status, .checkmate)
+        XCTAssertEqual(state.winner, .white)
+    }
+
     // MARK: - Castling
 
     func testKingsideCastlingLegal() {
@@ -479,5 +521,12 @@ final class AITests: XCTestCase {
         state.winner = .black
         XCTAssertLessThan(Evaluator.evaluate(state, perspective: .white), 0)
         XCTAssertGreaterThan(Evaluator.evaluate(state, perspective: .black), 0)
+    }
+}
+
+final class SerializationTests: XCTestCase {
+    func testInvalidGameStatusDecodingThrows() throws {
+        let json = Data("\"definitely-not-a-status\"".utf8)
+        XCTAssertThrowsError(try JSONDecoder().decode(GameStatus.self, from: json))
     }
 }
