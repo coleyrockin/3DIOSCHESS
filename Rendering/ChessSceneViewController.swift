@@ -107,11 +107,6 @@ final class ChessSceneViewController: UIViewController {
         scnView.preferredFramesPerSecond = 60
         scnView.rendersContinuously = true
         
-        // Enable Metal rendering for better performance
-        if #available(iOS 13.0, *) {
-            scnView.renderingAPI = .metal
-        }
-        
         // Optimize scene rendering
         if let scene = scnView.scene {
             scene.rootNode.enumerateChildNodes { node, _ in
