@@ -86,6 +86,43 @@ extension View {
     }
 }
 
+struct CompactNeonButtonStyle: ButtonStyle {
+    var accent: Color = DesignSystem.neonBlue
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .semibold, design: .rounded))
+            .foregroundStyle(DesignSystem.textPrimary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background {
+                ZStack {
+                    UltraThinDarkMaterialView()
+                    LinearGradient(
+                        colors: [
+                            accent.opacity(configuration.isPressed ? 0.20 : 0.11),
+                            Color.white.opacity(configuration.isPressed ? 0.10 : 0.05)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(accent.opacity(configuration.isPressed ? 0.72 : 0.36), lineWidth: 1)
+            }
+            .shadow(
+                color: accent.opacity(configuration.isPressed ? 0.26 : 0.15),
+                radius: configuration.isPressed ? 5 : 10,
+                x: 0, y: configuration.isPressed ? 2 : 5
+            )
+            .scaleEffect(configuration.isPressed ? 0.972 : 1)
+            .animation(.easeInOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
 struct NeonButtonStyle: ButtonStyle {
     var accent: Color = DesignSystem.neonBlue
 

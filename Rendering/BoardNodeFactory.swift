@@ -74,41 +74,44 @@ enum BoardNodeFactory {
 
     private static func lightSquareMaterial() -> SCNMaterial {
         let material = SCNMaterial()
-        material.diffuse.contents = UIColor(red: 0.73, green: 0.79, blue: 0.87, alpha: 1.0)
-        material.metalness.contents = 0.22
-        material.roughness.contents = 0.20
+        // Cooler, crisper silver-white — highly polished
+        material.diffuse.contents = UIColor(red: 0.78, green: 0.84, blue: 0.92, alpha: 1.0)
+        material.metalness.contents = 0.40
+        material.roughness.contents = 0.08
         material.specular.contents = UIColor.white
         material.reflective.contents = UIColor.white
-        material.reflective.intensity = 0.26
-        material.emission.contents = UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 0.08)
-        material.fresnelExponent = 1.4
+        material.reflective.intensity = 0.55
+        material.emission.contents = UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 0.10)
+        material.fresnelExponent = 2.2
         material.lightingModel = .physicallyBased
         return material
     }
 
     private static func darkSquareMaterial() -> SCNMaterial {
         let material = SCNMaterial()
-        material.diffuse.contents = UIColor(red: 0.14, green: 0.18, blue: 0.25, alpha: 1.0)
-        material.metalness.contents = 0.30
-        material.roughness.contents = 0.24
+        // Deep obsidian with strong specular — mirror-like
+        material.diffuse.contents = UIColor(red: 0.08, green: 0.11, blue: 0.18, alpha: 1.0)
+        material.metalness.contents = 0.52
+        material.roughness.contents = 0.10
         material.specular.contents = UIColor.white
         material.reflective.contents = UIColor.white
-        material.reflective.intensity = 0.34
-        material.emission.contents = UIColor(red: 1.00, green: 0.31, blue: 0.85, alpha: 0.06)
-        material.fresnelExponent = 1.5
+        material.reflective.intensity = 0.62
+        material.emission.contents = UIColor(red: 1.00, green: 0.31, blue: 0.85, alpha: 0.07)
+        material.fresnelExponent = 2.4
         material.lightingModel = .physicallyBased
         return material
     }
 
     private static func frameMaterial() -> SCNMaterial {
         let material = SCNMaterial()
-        material.diffuse.contents = UIColor(red: 0.05, green: 0.07, blue: 0.10, alpha: 1.0)
-        material.emission.contents = UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 0.05)
-        material.metalness.contents = 0.38
-        material.roughness.contents = 0.30
+        // Dark gunmetal with strong metallic sheen
+        material.diffuse.contents = UIColor(red: 0.04, green: 0.05, blue: 0.08, alpha: 1.0)
+        material.emission.contents = UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 0.06)
+        material.metalness.contents = 0.62
+        material.roughness.contents = 0.16
         material.specular.contents = UIColor.white
         material.reflective.contents = UIColor.white
-        material.reflective.intensity = 0.40
+        material.reflective.intensity = 0.58
         material.lightingModel = .physicallyBased
         return material
     }
@@ -116,7 +119,7 @@ enum BoardNodeFactory {
     private static func edgeGlowMaterial() -> SCNMaterial {
         let material = SCNMaterial()
         material.diffuse.contents = UIColor.clear
-        material.emission.contents = UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 0.50)
+        material.emission.contents = UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 0.65)
         material.blendMode = .add
         material.lightingModel = .constant
         material.writesToDepthBuffer = false

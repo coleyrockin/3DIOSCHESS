@@ -14,6 +14,13 @@ struct PendingPromotion: Equatable {
     let promotionSquare: Square
 }
 
+struct MoveRecord: Identifiable {
+    let id: Int
+    let moveNumber: Int
+    let color: PieceColor
+    let notation: String
+}
+
 @MainActor
 final class GameStore: ObservableObject {
     @Published private(set) var state: GameState
@@ -25,6 +32,7 @@ final class GameStore: ObservableObject {
     @Published var transientMessage: String?
     @Published var errorMessage: String?
     @Published var pendingPromotion: PendingPromotion?
+    @Published private(set) var moveHistory: [MoveRecord] = []
 
     let onlineSession: OnlineSession
     let onlineCoordinator: OnlineGameCoordinator
@@ -101,6 +109,7 @@ final class GameStore: ObservableObject {
         self.mode = mode
         state = Rules.initialState()
         history.removeAll()
+        moveHistory = []
         selectedSquare = nil
         legalTargetSquares = []
         hoveredSquare = nil
@@ -166,13 +175,16 @@ final class GameStore: ObservableObject {
 
         if mode == .localAI {
             _ = history.popLast()
+            if !moveHistory.isEmpty { moveHistory.removeLast() }
             if let prior = history.popLast() {
                 state = prior
             } else {
                 state = Rules.initialState()
             }
+            if !moveHistory.isEmpty { moveHistory.removeLast() }
         } else if let prior = history.popLast() {
             state = prior
+            if !moveHistory.isEmpty { moveHistory.removeLast() }
         }
 
         selectedSquare = nil
@@ -180,6 +192,7 @@ final class GameStore: ObservableObject {
         hoveredSquare = nil
         moveAnimation = nil
         aiThinking = false
+        transientMessage = "Move undone"
     }
 
     func resignCurrentPlayer() {
@@ -206,6 +219,7 @@ final class GameStore: ObservableObject {
             state = saved.state
             history = saved.history
             mode = saved.mode
+            moveHistory = []
             selectedSquare = nil
             legalTargetSquares = []
             hoveredSquare = nil
@@ -286,6 +300,14 @@ final class GameStore: ObservableObject {
             errorMessage = "Illegal move"
             return
         }
+
+        let notation = san(for: move, in: state, post: updated)
+        moveHistory.append(MoveRecord(
+            id: moveHistory.count,
+            moveNumber: state.fullmoveNumber,
+            color: state.turn,
+            notation: notation
+        ))
 
         history.append(state)
         state = updated
@@ -385,11 +407,71 @@ final class GameStore: ObservableObject {
         }
     }
 
+    var isGameOver: Bool {
+        switch state.status {
+        case .checkmate, .resigned, .stalemate, .fiftyMoveRule, .insufficientMaterial, .threefoldRepetition:
+            return true
+        case .ongoing, .check:
+            return false
+        }
+    }
+
     private var localPlayerColor: PieceColor {
         switch mode {
         case .online: return localOnlineColor
         case .localAI: return .white
         case .hotSeat: return state.turn.opposite
+        }
+    }
+
+    // MARK: - SAN notation
+
+    private func san(for move: Move, in pre: GameState, post: GameState) -> String {
+        guard let piece = pre.board.piece(at: move.from) else { return "?" }
+
+        if move.isCastling {
+            let base = move.to.file == 6 ? "O-O" : "O-O-O"
+            return post.status == .checkmate ? base + "#" : post.status == .check ? base + "+" : base
+        }
+
+        let dest = move.to.algebraic
+        let isCapture = move.isEnPassant || pre.board.piece(at: move.to) != nil
+
+        var notation: String
+        if piece.type == .pawn {
+            var s = isCapture ? "\(move.from.algebraic.first!)x\(dest)" : dest
+            if let promo = move.promotion { s += "=\(pieceSymbol(promo))" }
+            notation = s
+        } else {
+            let allMoves = Rules.allLegalMoves(in: pre)
+            let ambiguous = allMoves.filter {
+                $0.to == move.to && $0.from != move.from &&
+                pre.board.piece(at: $0.from)?.type == piece.type
+            }
+            var disambig = ""
+            if !ambiguous.isEmpty {
+                let sameFile = ambiguous.contains { $0.from.file == move.from.file }
+                let sameRank = ambiguous.contains { $0.from.rank == move.from.rank }
+                if !sameFile {
+                    disambig = String(move.from.algebraic.first!)
+                } else if !sameRank {
+                    disambig = String(move.from.algebraic.last!)
+                } else {
+                    disambig = move.from.algebraic
+                }
+            }
+            notation = pieceSymbol(piece.type) + disambig + (isCapture ? "x" : "") + dest
+        }
+
+        if post.status == .checkmate { notation += "#" }
+        else if post.status == .check { notation += "+" }
+        return notation
+    }
+
+    private func pieceSymbol(_ type: PieceType) -> String {
+        switch type {
+        case .king: return "K"; case .queen: return "Q"; case .rook: return "R"
+        case .bishop: return "B"; case .knight: return "N"; case .pawn: return ""
         }
     }
 }

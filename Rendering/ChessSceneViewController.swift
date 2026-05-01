@@ -32,7 +32,8 @@ final class ChessSceneViewController: UIViewController {
             state.board,
             animatedMove: animatedMove,
             status: state.status,
-            checkedKing: state.checkedKing
+            checkedKing: state.checkedKing,
+            winner: state.winner
         )
         chessScene.updateHighlights(selected: selectedSquare, legal: legalSquares, hovered: hoveredSquare)
     }

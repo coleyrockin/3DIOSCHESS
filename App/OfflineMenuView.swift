@@ -3,6 +3,7 @@ import SwiftUI
 struct OfflineMenuView: View {
     @ObservedObject var store: GameStore
     @State private var showDifficultyPicker = false
+    @State private var showResignConfirmation = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -38,9 +39,15 @@ struct OfflineMenuView: View {
             .buttonStyle(NeonButtonStyle(accent: DesignSystem.accentPurple))
 
             Button("Resign") {
-                store.resignCurrentPlayer()
+                showResignConfirmation = true
             }
             .buttonStyle(NeonButtonStyle(accent: DesignSystem.glowPink))
+            .confirmationDialog("Resign?", isPresented: $showResignConfirmation, titleVisibility: .visible) {
+                Button("Resign", role: .destructive) { store.resignCurrentPlayer() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This will end the game and give your opponent the win.")
+            }
 
             Button("Save") {
                 store.saveGame()

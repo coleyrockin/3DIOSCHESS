@@ -72,6 +72,7 @@ struct RootView: View {
                         }
 
                         GameHUDView(store: store)
+                        MoveHistoryView(store: store)
                         OfflineMenuView(store: store)
                         OnlineMenuView(store: store)
                     }
@@ -94,6 +95,7 @@ struct RootView: View {
                             store.undo()
                         }
                         .keyboardShortcut("z", modifiers: .command)
+                        .disabled(store.mode == .online)
 
                         Button("Deselect") {
                             store.deselect()
@@ -137,6 +139,7 @@ struct RootView: View {
 
                             ScrollView {
                                 VStack(alignment: .leading, spacing: 16) {
+                                    MoveHistoryView(store: store)
                                     OfflineMenuView(store: store)
                                     OnlineMenuView(store: store)
                                 }

@@ -45,7 +45,7 @@ final class ChessScene {
         }
     }
 
-    func setBoard(_ board: Board, animatedMove: Move?, status: GameStatus, checkedKing: PieceColor?) {
+    func setBoard(_ board: Board, animatedMove: Move?, status: GameStatus, checkedKing: PieceColor?, winner: PieceColor? = nil) {
         let boardChanged = lastRenderedBoard != board
 
         if boardChanged {
@@ -57,7 +57,7 @@ final class ChessScene {
             lastRenderedBoard = board
         }
 
-        updateGameEffects(board: board, status: status, checkedKing: checkedKing)
+        updateGameEffects(board: board, status: status, checkedKing: checkedKing, winner: winner)
     }
 
     func updateHighlights(selected: Square?, legal: [Square], hovered: Square?) {
@@ -77,7 +77,7 @@ final class ChessScene {
     private func setupScene() {
         scene.background.contents = UIColor(red: 0.02, green: 0.03, blue: 0.05, alpha: 1.0)
         scene.lightingEnvironment.contents = makeEnvironmentTexture()
-        scene.lightingEnvironment.intensity = 1.25
+        scene.lightingEnvironment.intensity = 1.55
 
         let boardNode = BoardNodeFactory.makeBoardNode()
         boardRoot.addChildNode(boardNode)
@@ -90,9 +90,9 @@ final class ChessScene {
         camera.wantsExposureAdaptation = true
         camera.zNear = 0.1
         camera.zFar = 120
-        camera.bloomIntensity = 0.32
-        camera.bloomThreshold = 0.4
-        camera.bloomBlurRadius = 6
+        camera.bloomIntensity = 0.45
+        camera.bloomThreshold = 0.36
+        camera.bloomBlurRadius = 9
         cameraNode.camera = camera
         cameraNode.position = defaultCameraPosition
         cameraNode.eulerAngles = defaultCameraEuler
@@ -100,28 +100,39 @@ final class ChessScene {
 
         let keyLight = SCNLight()
         keyLight.type = .omni
-        keyLight.color = UIColor(red: 0.82, green: 0.92, blue: 1.0, alpha: 1.0)
-        keyLight.intensity = 1180
+        keyLight.color = UIColor(red: 0.80, green: 0.92, blue: 1.0, alpha: 1.0)
+        keyLight.intensity = 1350
         keyLight.castsShadow = true
-        keyLight.shadowRadius = 3
-        keyLight.shadowColor = UIColor.black.withAlphaComponent(0.35)
+        keyLight.shadowRadius = 4
+        keyLight.shadowColor = UIColor.black.withAlphaComponent(0.45)
+        keyLight.shadowSampleCount = 8
         keyLightNode.light = keyLight
         keyLightNode.position = SCNVector3(-2.2, 12.8, -6.4)
         scene.rootNode.addChildNode(keyLightNode)
 
         let fillLight = SCNLight()
         fillLight.type = .ambient
-        fillLight.color = UIColor(red: 0.56, green: 0.62, blue: 0.74, alpha: 1.0)
+        fillLight.color = UIColor(red: 0.50, green: 0.56, blue: 0.72, alpha: 1.0)
         fillLight.intensity = defaultAmbientIntensity
         fillLightNode.light = fillLight
         scene.rootNode.addChildNode(fillLightNode)
 
+        // Warm under-bounce — adds depth and separates pieces from board
+        let underLightNode = SCNNode()
+        let underLight = SCNLight()
+        underLight.type = .omni
+        underLight.color = UIColor(red: 0.60, green: 0.45, blue: 1.00, alpha: 1.0)
+        underLight.intensity = 260
+        underLightNode.light = underLight
+        underLightNode.position = SCNVector3(0, -3.0, 0)
+        scene.rootNode.addChildNode(underLightNode)
+
         let rimLight = SCNLight()
         rimLight.type = .omni
-        rimLight.color = UIColor(red: 1.0, green: 0.39, blue: 0.86, alpha: 1.0)
-        rimLight.intensity = 380
+        rimLight.color = UIColor(red: 1.0, green: 0.35, blue: 0.85, alpha: 1.0)
+        rimLight.intensity = 680
         rimLightNode.light = rimLight
-        rimLightNode.position = SCNVector3(2.6, 8.8, 5.8)
+        rimLightNode.position = SCNVector3(3.2, 9.5, 6.4)
         scene.rootNode.addChildNode(rimLightNode)
 
         // Atmospheric dust motes
@@ -433,9 +444,9 @@ final class ChessScene {
         }
     }
 
-    private func updateGameEffects(board: Board, status: GameStatus, checkedKing: PieceColor?) {
+    private func updateGameEffects(board: Board, status: GameStatus, checkedKing: PieceColor?, winner: PieceColor?) {
         applyCheckEffect(board: board, status: status, checkedKing: checkedKing)
-        applyCheckmateEffect(status: status)
+        applyCheckmateEffect(status: status, winner: winner)
     }
 
     private func applyCheckEffect(board: Board, status: GameStatus, checkedKing: PieceColor?) {
@@ -526,20 +537,21 @@ final class ChessScene {
 
         // Reset ambient light
         fillLightNode.removeAction(forKey: "checkLightShift")
-        fillLightNode.light?.color = UIColor(red: 0.56, green: 0.62, blue: 0.74, alpha: 1.0)
+        fillLightNode.light?.color = UIColor(red: 0.50, green: 0.56, blue: 0.72, alpha: 1.0)
 
         activeCheckKingSquare = nil
     }
 
-    private func applyCheckmateEffect(status: GameStatus) {
+    private func applyCheckmateEffect(status: GameStatus, winner: PieceColor?) {
         if status == .checkmate || status == .resigned {
             guard !isCheckmateEffectActive else { return }
             isCheckmateEffectActive = true
 
             clearCheckIndicators()
 
-            // Winner color defaults to cyan (white wins)
-            let winnerColor = UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 1.0)
+            let winnerColor = winner == .black
+                ? UIColor(red: 1.00, green: 0.31, blue: 0.85, alpha: 1.0)
+                : UIColor(red: 0.00, green: 0.83, blue: 1.00, alpha: 1.0)
 
             // Camera sweep — orbit 30 degrees while zooming in
             cameraNode.removeAction(forKey: "idleDrift")
@@ -646,7 +658,7 @@ final class ChessScene {
 
         fillLightNode.removeAction(forKey: "checkmateDim")
         fillLightNode.light?.intensity = defaultAmbientIntensity
-        fillLightNode.light?.color = UIColor(red: 0.56, green: 0.62, blue: 0.74, alpha: 1.0)
+        fillLightNode.light?.color = UIColor(red: 0.50, green: 0.56, blue: 0.72, alpha: 1.0)
     }
 
     private func kingSquare(for color: PieceColor, in board: Board) -> Square? {
