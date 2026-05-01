@@ -56,7 +56,9 @@ enum MoveGenerator {
                 continue
             }
 
-            if let targetPiece = state.board.piece(at: captureSquare), targetPiece.color != piece.color {
+            if let targetPiece = state.board.piece(at: captureSquare),
+               targetPiece.color != piece.color,
+               targetPiece.type != .king {
                 moves.append(contentsOf: withPromotionIfNeeded(from: square, to: captureSquare, promotionRank: promotionRank))
             }
 
@@ -104,7 +106,7 @@ enum MoveGenerator {
 
             while let target = Square(file: file, rank: rank) {
                 if let occupyingPiece = state.board.piece(at: target) {
-                    if occupyingPiece.color != piece.color {
+                    if occupyingPiece.color != piece.color, occupyingPiece.type != .king {
                         result.append(Move(from: square, to: target))
                     }
                     break
@@ -128,6 +130,9 @@ enum MoveGenerator {
                     continue
                 }
                 if let targetPiece = state.board.piece(at: target), targetPiece.color == piece.color {
+                    continue
+                }
+                if let targetPiece = state.board.piece(at: target), targetPiece.type == .king {
                     continue
                 }
                 moves.append(Move(from: square, to: target))

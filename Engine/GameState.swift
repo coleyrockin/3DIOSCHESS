@@ -13,7 +13,13 @@ enum GameStatus: String, Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         let raw = try container.decode(String.self)
-        self = GameStatus(rawValue: raw) ?? .ongoing
+        guard let decoded = GameStatus(rawValue: raw) else {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Invalid GameStatus value: \(raw)"
+            )
+        }
+        self = decoded
     }
 }
 
