@@ -522,6 +522,83 @@ final class AITests: XCTestCase {
         XCTAssertLessThan(Evaluator.evaluate(state, perspective: .white), 0)
         XCTAssertGreaterThan(Evaluator.evaluate(state, perspective: .black), 0)
     }
+
+    func testEvaluatorPositionalAwareness() {
+        let state = Rules.initialState()
+        let whiteScore = Evaluator.evaluate(state, perspective: .white)
+        let blackScore = Evaluator.evaluate(state, perspective: .black)
+        XCTAssertEqual(whiteScore, -blackScore,
+                       "Symmetric starting position should give equal but opposite scores")
+    }
+
+    func testEvaluatorCentralKnightScoresHigher() {
+        var boardCenter = Board.empty
+        boardCenter.setPiece(Piece(color: .white, type: .king), at: Square(algebraic: "a1")!)
+        boardCenter.setPiece(Piece(color: .black, type: .king), at: Square(algebraic: "a8")!)
+        boardCenter.setPiece(Piece(color: .white, type: .knight), at: Square(algebraic: "d4")!)
+        let stateCenter = GameState(
+            board: boardCenter, turn: .white,
+            castlingRights: CastlingRights(
+                whiteKingSide: false, whiteQueenSide: false,
+                blackKingSide: false, blackQueenSide: false
+            )
+        )
+
+        var boardEdge = Board.empty
+        boardEdge.setPiece(Piece(color: .white, type: .king), at: Square(algebraic: "a1")!)
+        boardEdge.setPiece(Piece(color: .black, type: .king), at: Square(algebraic: "a8")!)
+        boardEdge.setPiece(Piece(color: .white, type: .knight), at: Square(algebraic: "a1")!)
+        let stateEdge = GameState(
+            board: boardEdge, turn: .white,
+            castlingRights: CastlingRights(
+                whiteKingSide: false, whiteQueenSide: false,
+                blackKingSide: false, blackQueenSide: false
+            )
+        )
+
+        let centerScore = Evaluator.evaluate(stateCenter, perspective: .white)
+        let edgeScore = Evaluator.evaluate(stateEdge, perspective: .white)
+        XCTAssertGreaterThan(centerScore, edgeScore,
+                             "Knight on d4 should score higher than knight on a1")
+    }
+
+    func testAIDepth2ProducesLegalMove() {
+        let ai = ChessAI(maxDepth: 2)
+        let state = Rules.initialState()
+        guard let move = ai.bestMove(in: state) else {
+            XCTFail("AI at depth 2 should produce a move from starting position")
+            return
+        }
+        let legalMoves = Rules.allLegalMoves(in: state)
+        XCTAssertTrue(legalMoves.contains(move))
+    }
+
+    func testAIDoesNotBlunderMateInOne() {
+        var board = Board.empty
+        board.setPiece(Piece(color: .white, type: .king), at: Square(algebraic: "h1")!)
+        board.setPiece(Piece(color: .white, type: .queen), at: Square(algebraic: "d1")!)
+        board.setPiece(Piece(color: .black, type: .king), at: Square(algebraic: "e8")!)
+        board.setPiece(Piece(color: .black, type: .rook), at: Square(algebraic: "a8")!)
+        var state = GameState(
+            board: board, turn: .white,
+            castlingRights: CastlingRights(
+                whiteKingSide: false, whiteQueenSide: false,
+                blackKingSide: false, blackQueenSide: false
+            )
+        )
+        Rules.updateStatus(&state)
+
+        let ai = ChessAI(maxDepth: 2)
+        guard let move = ai.bestMove(in: state) else {
+            XCTFail("AI should produce a move")
+            return
+        }
+
+        var afterMove = state
+        Rules.makeMove(move, in: &afterMove)
+        XCTAssertFalse(CheckDetector.isKingInCheck(color: .white, in: afterMove),
+                       "AI must not leave its own king in check")
+    }
 }
 
 final class SerializationTests: XCTestCase {
